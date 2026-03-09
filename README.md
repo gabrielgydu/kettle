@@ -44,4 +44,10 @@ systemctl --user enable --now kettle
 
 ## Getting device credentials
 
-Use the [python-miio](https://github.com/rytilahti/python-miio) `miiocli cloud` command or Xiaomi cloud API to obtain your device's IP, token, and DID.
+Included helper scripts automate extracting credentials from the Xiaomi cloud:
+
+1. Set `XIAOMI_EMAIL` and `XIAOMI_PASSWORD` in `.env`
+2. Run `python extract_token.py` — logs in, handles 2FA, and prints your `userId`, `serviceToken`, devices list (IP, token, DID)
+3. Alternatively, if you already have cloud tokens, set `XIAOMI_USER_ID`, `XIAOMI_SERVICE_TOKEN`, and `XIAOMI_SSECURITY` in `.env` and run `python get_devices.py`
+
+Copy the device's IP, token, and DID into your `.env` as `KETTLE_IP`, `KETTLE_TOKEN`, and `KETTLE_DID`.
