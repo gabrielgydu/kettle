@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <style>
+      @media (prefers-color-scheme: dark) {
+        .kettle { fill: none; stroke: #f97316; }
+      }
+      @media (prefers-color-scheme: light) {
+        .kettle { fill: none; stroke: #f97316; }
+      }
+    </style>
+  </defs>
+  <g transform="translate(50,50)">
+    <!-- kettle body -->
+    <ellipse cx="0" cy="4" rx="14" ry="12" class="kettle" stroke-width="2.5"/>
+    <!-- lid -->
+    <circle cx="0" cy="-10" r="5" class="kettle" stroke-width="2.5"/>
+    <!-- handle -->
+    <path d="M 12 -2 Q 24 -2 24 8" class="kettle" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- spout -->
+    <path d="M -12 4 Q -20 6 -18 12" class="kettle" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+</svg>
