@@ -4,9 +4,3 @@ dist/
 __pycache__/
 *.pyc
 .venv/
-
-# Utility/secret scripts (not part of the app)
-backend/extract_token.py
-backend/get_devices.py
-backend/analyze_js.py
-backend/find_identity_chunk.py
