@@ -8,6 +8,7 @@ Web controller for the Xiaomi Chunmi Health Pot (chunmi.health_pot.a1) over MIoT
 - Boost mode — full-power boil then software thermostat for precise non-75°C targets
 - Schedule heating at a specific time
 - Real-time status polling (temperature, phase, faults)
+- Auto-discovery — if the kettle's IP changes (e.g. after a power cycle), the backend discovers it on LAN via mIoT broadcast and updates `.env` automatically
 - PWA frontend with offline support
 
 ## Stack

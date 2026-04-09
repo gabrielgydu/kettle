@@ -12,6 +12,12 @@ import booster
 
 app = FastAPI(title="Kettle Controller")
 
+
+@app.on_event("startup")
+def startup_discover():
+    kettle.ensure_reachable()
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

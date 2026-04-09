@@ -1,12 +1,22 @@
+import logging
 import os
+from pathlib import Path
+
+import binascii
+import socket
+
+from dotenv import load_dotenv, set_key
 from miio.miot_device import MiotDevice
-from dotenv import load_dotenv
+from miio.protocol import Message
 
 load_dotenv()
+
+log = logging.getLogger(__name__)
 
 KETTLE_IP = os.getenv("KETTLE_IP", "")
 KETTLE_TOKEN = os.getenv("KETTLE_TOKEN", "")
 KETTLE_DID = os.getenv("KETTLE_DID", "")
+ENV_PATH = Path(__file__).resolve().parent / ".env"
 
 # MIoT spec for chunmi.health_pot.a1
 # siid=2: Health Pot service
@@ -43,6 +53,56 @@ KEEPWARM_STATES = {4, 8}
 
 
 _dev: MiotDevice | None = None
+
+
+def _discover_kettle(did: str, timeout: int = 5) -> str | None:
+    """Broadcast mIoT discovery and return the IP matching our device ID."""
+    log.info("Discovering kettle on LAN (timeout=%ds)...", timeout)
+    helobytes = bytes.fromhex(
+        "21310020ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    )
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    s.settimeout(timeout)
+    for _ in range(3):
+        s.sendto(helobytes, ("<broadcast>", 54321))
+    while True:
+        try:
+            data, (addr, _) = s.recvfrom(1024)
+            m = Message.parse(data)
+            device_id = int(binascii.hexlify(m.header.value.device_id), 16)
+            if str(device_id) == did:
+                log.info("Found kettle at %s (did=%s)", addr, device_id)
+                s.close()
+                return addr
+        except socket.timeout:
+            break
+        except Exception as e:
+            log.warning("Error during discovery: %s", e)
+            break
+    s.close()
+    return None
+
+
+def ensure_reachable() -> None:
+    """Check configured IP; if unreachable, discover and update .env."""
+    global KETTLE_IP, _dev
+    dev = MiotDevice(ip=KETTLE_IP, token=KETTLE_TOKEN)
+    try:
+        dev.send("miIO.info", [])
+        log.info("Kettle reachable at %s", KETTLE_IP)
+        return
+    except Exception:
+        log.warning("Kettle unreachable at %s, starting discovery...", KETTLE_IP)
+
+    new_ip = _discover_kettle(KETTLE_DID)
+    if new_ip and new_ip != KETTLE_IP:
+        log.info("Updating KETTLE_IP: %s -> %s", KETTLE_IP, new_ip)
+        KETTLE_IP = new_ip
+        _dev = None
+        set_key(str(ENV_PATH), "KETTLE_IP", new_ip)
+    elif not new_ip:
+        log.error("Discovery failed — kettle not found on network")
 
 
 def _device() -> MiotDevice:
