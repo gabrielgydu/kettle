@@ -7,7 +7,7 @@ log = logging.getLogger(__name__)
 
 BOOST_POLL = 3
 MAINTAIN_POLL = 5
-APPROACH_OFFSET = 10
+APPROACH_OFFSET = 5
 HYSTERESIS = 3
 MAX_FAILURES = 5
 

@@ -53,6 +53,7 @@ KEEPWARM_STATES = {4, 8}
 
 
 _dev: MiotDevice | None = None
+_rediscovering = False
 
 
 def _discover_kettle(did: str, timeout: int = 5) -> str | None:
@@ -112,6 +113,24 @@ def _device() -> MiotDevice:
     return _dev
 
 
+def _send(method: str, params):
+    """Send command with auto-rediscovery on failure."""
+    global _dev, _rediscovering
+    try:
+        return _device().send(method, params)
+    except Exception:
+        if _rediscovering:
+            raise
+        _rediscovering = True
+        try:
+            log.warning("Command '%s' failed, attempting rediscovery...", method)
+            _dev = None
+            ensure_reachable()
+            return _device().send(method, params)
+        finally:
+            _rediscovering = False
+
+
 _STATUS_PROPS = [
     {"did": "2-1", "siid": 2, "piid": 1},  # status
     {"did": "2-2", "siid": 2, "piid": 2},  # fault
@@ -135,9 +154,8 @@ _OFFLINE = {
 
 def status() -> dict:
     """Get current kettle status in a single batched request."""
-    dev = _device()
     try:
-        results = dev.send("get_properties", _STATUS_PROPS)
+        results = _send("get_properties", _STATUS_PROPS)
         vals = {}
         for r in results:
             if r.get("code") == 0:
@@ -160,9 +178,8 @@ def status() -> dict:
 
 def _call_action(siid: int, aiid: int, params: list | None = None) -> dict:
     """Call a MIoT action using raw send (more reliable than call_action_by)."""
-    dev = _device()
     payload: dict = {"did": KETTLE_DID, "siid": siid, "aiid": aiid, "in": params or []}
-    return dev.send("action", payload)
+    return _send("action", payload)
 
 
 def heat_to(temp: int) -> dict:
